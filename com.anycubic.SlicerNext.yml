@@ -12,6 +12,9 @@ finish-args:
   - --device=all
   - --filesystem=home
   - --env=WEBKIT_DISABLE_COMPOSITING_MODE=1
+  # Some GPU/Mesa combinations hang the WebKitGTK startup wizard unless the
+  # DMA-BUF renderer is also disabled (compositing mode alone isn't enough).
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   - --env=LD_LIBRARY_PATH=/app/lib
 
 modules:
@@ -44,6 +47,14 @@ modules:
         cat > /app/bin/AnycubicSlicerNext <<'WRAPPER'
         #!/bin/bash
         cd /app/share/AnycubicSlicerNext
+        # On NVIDIA GPUs the 3D OpenGL view is blank unless rendering goes
+        # through zink + the DRI GBM backend. Detect NVIDIA via the device
+        # nodes exposed by --device=all and apply the overrides only then, so
+        # AMD/Intel are left untouched. Respect values the user already set.
+        if compgen -G "/dev/nvidia*" >/dev/null 2>&1; then
+            export MESA_LOADER_DRIVER_OVERRIDE="${MESA_LOADER_DRIVER_OVERRIDE:-zink}"
+            export GBM_BACKEND="${GBM_BACKEND:-dri}"
+        fi
         exec /app/libexec/AnycubicSlicerNext "$@"
         WRAPPER
       - chmod +x /app/bin/AnycubicSlicerNext

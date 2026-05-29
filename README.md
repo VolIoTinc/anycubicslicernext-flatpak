@@ -72,6 +72,8 @@ The GNOME 46 runtime provides WebKitGTK and other GTK3 dependencies that the fre
 ## Known Issues
 
 - **GTK warnings on launch**: Cosmetic `Gtk-CRITICAL` messages about `gtk_widget_set_size_request` and `gtk_cell_layout_get_cells` — these are upstream bugs in Anycubic's code and don't affect functionality.
+- **Startup wizard freezes**: The wizard is a WebKitGTK webview that hangs on some GPU/Mesa combinations. The Flatpak sets both `WEBKIT_DISABLE_COMPOSITING_MODE=1` and `WEBKIT_DISABLE_DMABUF_RENDERER=1` to work around this. If you still hit a freeze, please open an issue with your GPU and distro.
+- **NVIDIA — blank 3D view**: On NVIDIA GPUs the 3D model view can render blank. The wrapper auto-detects NVIDIA (via `/dev/nvidia*`) and routes OpenGL through zink (`MESA_LOADER_DRIVER_OVERRIDE=zink`, `GBM_BACKEND=dri`); AMD/Intel are unaffected. You can override either value with `flatpak run --env=...` if needed.
 - **Analytics SSL error**: `SensorsAnalytics SDK send failed: SSL peer certificate or SSH remote key was not OK` — Anycubic's telemetry can't phone home. This is fine.
 - **Untrusted CDN certificate**: Anycubic's download server uses a Chinese CA (Beijing Xinchacha Credit Management Co.) not in standard root stores. The build script uses `curl -k` to bypass this. The `.deb` integrity is verified by SHA256 checksum.
 
